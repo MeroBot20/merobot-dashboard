@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Order Details - #{{ order.id }}</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('orders') }}" class="btn btn-sm btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Back to Orders
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Order Information -->
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle me-2"></i>Order Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <strong>Order ID:</strong><br>
+                        <span class="badge bg-primary">#{{ order.id }}</span>
+                    </div>
+                    <div class="col-6">
+                        <strong>Status:</strong><br>
+                        <span class="badge 
+                            {% if order.status == 'pending' %}order-status-pending
+                            {% elif order.status == 'confirmed' %}order-status-confirmed
+                            {% elif order.status == 'shipped' %}order-status-shipped
+                            {% elif order.status == 'delivered' %}order-status-delivered
+                            {% else %}order-status-cancelled{% endif %}">
+                            {{ order.status|title }}
+                        </span>
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-6">
+                        <strong>Platform:</strong><br>
+                        <span class="badge bg-secondary">
+                            {% if order.platform == 'whatsapp' %}
+                            <i class="fab fa-whatsapp me-1"></i>
+                            {% elif order.platform == 'instagram' %}
+                            <i class="fab fa-instagram me-1"></i>
+                            {% else %}
+                            <i class="fas fa-globe me-1"></i>
+                            {% endif %}
+                            {{ order.platform|title }}
+                        </span>
+                    </div>
+                    <div class="col-6">
+                        <strong>Order Date:</strong><br>
+                        {{ order.order_date.strftime('%Y-%m-%d %H:%M') }}
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-12">
+                        <strong>Last Updated:</strong><br>
+                        {{ order.last_updated.strftime('%Y-%m-%d %H:%M') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer Information -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-user me-2"></i>Customer Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Name:</strong> {{ order.customer_name }}</p>
+                {% if order.customer_phone %}
+                <p><strong>Phone:</strong> {{ order.customer_phone }}</p>
+                {% endif %}
+                {% if order.customer_email %}
+                <p><strong>Email:</strong> {{ order.customer_email }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Product & Amount -->
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-box me-2"></i>Product Details
+                </h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Product:</strong><br>{{ order.product_details }}</p>
+                <div class="row">
+                    <div class="col-6">
+                        <strong>Quantity:</strong><br>
+                        {{ order.quantity }}
+                    </div>
+                    <div class="col-6">
+                        <strong>Total Amount:</strong><br>
+                        <span class="h5 text-success">${{ "%.2f"|format(order.total_amount) }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-bolt me-2"></i>Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-info" onclick="testAI({{ order.id }})">
+                        <i class="fas fa-robot me-1"></i> Test MeroBot AI
+                    </button>
+                    <a href="{{ url_for('orders') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-edit me-1"></i> Edit Order Status
+                    </a>
+                    <button class="btn btn-outline-danger" onclick="deleteOrder({{ order.id }})">
+                        <i class="fas fa-trash me-1"></i> Delete Order
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Conversation History -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-comments me-2"></i>Conversation History
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if conversation %}
+                <div class="chat-container">
+                    {% for msg in conversation %}
+                    <div class="chat-message {% if msg.sender == 'customer' %}customer{% elif msg.sender == 'assistant' %}assistant{% else %}system{% endif %}">
+                        <div class="message-sender">
+                            {% if msg.sender == 'customer' %}
+                            👤 Customer
+                            {% elif msg.sender == 'assistant' %}
+                            🤖 MeroBot
+                            {% else %}
+                            ⚙️ System
+                            {% endif %}
+                        </div>
+                        <div class="message-content">{{ msg.message }}</div>
+                        <div class="message-time">
+                            {{ msg.timestamp[:16]|replace('T', ' ') }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-comment-slash fa-2x mb-2"></i><br>
+                    No conversation history yet
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Test AI function
+function testAI(orderId) {
+    const message = prompt('Enter a message to test MeroBot AI:');
+    if (message) {
+        fetch(`/api/orders/${orderId}/message`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ message: message })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert('MeroBot Response: ' + data.response);
+                location.reload(); // Refresh to show new message
+            }
+        })
+        .catch(error => {
+            alert('Error testing AI');
+        });
+    }
+}
+
+// Delete order function
+function deleteOrder(orderId) {
+    if (confirm('Are you sure you want to delete order #' + orderId + '? This cannot be undone.')) {
+        fetch(`/api/orders/${orderId}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert('✅ ' + data.message);
+                window.location.href = "{{ url_for('orders') }}";
+            }
+        })
+        .catch(error => {
+            alert('❌ Error deleting order');
+        });
+    }
+}
+</script>
+{% endblock %}

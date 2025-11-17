@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">MeroBot Customers</h1>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Customer ID</th>
+                                <th>Name</th>
+                                <th>Contact</th>
+                                <th>Platform</th>
+                                <th>Total Orders</th>
+                                <th>Total Spent</th>
+                                <th>Last Order</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for customer in customers %}
+                            <tr>
+                                <td><strong>#{{ customer.id }}</strong></td>
+                                <td>{{ customer.name }}</td>
+                                <td>
+                                    {% if customer.phone %}
+                                    <div><i class="fas fa-phone text-muted me-1"></i> {{ customer.phone }}</div>
+                                    {% endif %}
+                                    {% if customer.email %}
+                                    <div><i class="fas fa-envelope text-muted me-1"></i> {{ customer.email }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">
+                                        {{ customer.platform|title if customer.platform else 'Unknown' }}
+                                    </span>
+                                </td>
+                                <td>{{ customer.total_orders }}</td>
+                                <td>${{ "%.2f"|format(customer.total_spent) if customer.total_spent else "0.00" }}</td>
+                                <td>{{ customer.last_order_date.strftime('%Y-%m-%d') if customer.last_order_date else 'Never' }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted">
+                                    No customers found. Orders will automatically create customer records.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

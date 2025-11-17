@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">MeroBot Orders Management</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('add_order') }}" class="btn btn-sm btn-primary">
+            <i class="fas fa-plus me-1"></i> Add New Order
+        </a>
+    </div>
+</div>
+
+<!-- Filter Buttons -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="btn-group" role="group">
+            <a href="{{ url_for('orders', status='all') }}" class="btn btn-outline-primary {% if current_filter == 'all' %}active{% endif %}">All Orders</a>
+            <a href="{{ url_for('orders', status='pending') }}" class="btn btn-outline-warning {% if current_filter == 'pending' %}active{% endif %}">Pending</a>
+            <a href="{{ url_for('orders', status='confirmed') }}" class="btn btn-outline-success {% if current_filter == 'confirmed' %}active{% endif %}">Confirmed</a>
+            <a href="{{ url_for('orders', status='shipped') }}" class="btn btn-outline-info {% if current_filter == 'shipped' %}active{% endif %}">Shipped</a>
+            <a href="{{ url_for('orders', status='delivered') }}" class="btn btn-outline-primary {% if current_filter == 'delivered' %}active{% endif %}">Delivered</a>
+            <a href="{{ url_for('orders', status='cancelled') }}" class="btn btn-outline-danger {% if current_filter == 'cancelled' %}active{% endif %}">Cancelled</a>
+        </div>
+    </div>
+</div>
+
+<!-- Orders Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Customer</th>
+                                <th>Platform</th>
+                                <th>Product</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders %}
+                            <tr>
+                                <td><strong>#{{ order.id }}</strong></td>
+                                <td>{{ order.customer_name }}</td>
+                                <td>
+                                    <span class="badge bg-secondary">
+                                        {{ order.platform|title }}
+                                    </span>
+                                </td>
+                                <td>{{ order.product_details[:30] }}...</td>
+                                <td>${{ "%.2f"|format(order.total_amount) }}</td>
+                                <td>
+                                    <!-- FIXED: Added status dropdown -->
+                                    <select class="form-select form-select-sm status-select" 
+                                            data-order-id="{{ order.id }}">
+                                        <option value="pending" {% if order.status == 'pending' %}selected{% endif %}>Pending</option>
+                                        <option value="confirmed" {% if order.status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+                                        <option value="shipped" {% if order.status == 'shipped' %}selected{% endif %}>Shipped</option>
+                                        <option value="delivered" {% if order.status == 'delivered' %}selected{% endif %}>Delivered</option>
+                                        <option value="cancelled" {% if order.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                                    </select>
+                                </td>
+                                <td>{{ order.order_date.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    <a href="{{ url_for('order_detail', order_id=order.id) }}" class="btn btn-sm btn-outline-primary btn-action" title="View">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <button class="btn btn-sm btn-outline-info btn-action" onclick="testAI({{ order.id }})" title="Test AI">
+                                        <i class="fas fa-robot"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger btn-action" onclick="deleteOrder({{ order.id }})" title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    <i class="fas fa-inbox fa-2x mb-2"></i><br>
+                                    No orders found
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Update order status
+document.querySelectorAll('.status-select').forEach(select => {
+    select.addEventListener('change', function() {
+        const orderId = this.dataset.orderId;
+        const newStatus = this.value;
+        
+        fetch(`/api/orders/${orderId}/status`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ status: newStatus })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert('✅ Status updated successfully!');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('❌ Error updating status');
+        });
+    });
+});
+
+// Delete order function
+function deleteOrder(orderId) {
+    if (confirm('Are you sure you want to delete order #' + orderId + '? This cannot be undone.')) {
+        fetch(`/api/orders/${orderId}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert('✅ ' + data.message);
+                location.reload();
+            }
+        })
+        .catch(error => {
+            alert('❌ Error deleting order');
+        });
+    }
+}
+
+// Test AI function
+function testAI(orderId) {
+    const message = prompt('Enter a test message for MeroBot AI:');
+    if (message) {
+        fetch(`/api/orders/${orderId}/message`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ message: message })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert('MeroBot: ' + data.response);
+            }
+        })
+        .catch(error => {
+            alert('Error testing AI');
+        });
+    }
+}
+</script>
+{% endblock %}
